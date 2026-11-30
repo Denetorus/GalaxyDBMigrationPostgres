@@ -1,7 +1,7 @@
 # GalaxyDBMigrationPostgres — user guide
 
 PostgreSQL/PDO adapter for GalaxyDBMigration, PHP >= 8.4 and ext-pdo_pgsql.
-MIT © 2026 Mylnikov Denis. Target release: 0.1.0; no tag/publication is created by preparation.
+MIT © 2026 Mylnikov Denis. Version 0.1.0 is available on [Packagist](https://packagist.org/packages/denetorus/galaxy-db-migration-postgres).
 [Русское руководство](README.ru.md). Rationale/guarantees: [ADR EN](docs/adr/ADR-001-GalaxyDBMigrationPostgres.md),
 [ADR RU](docs/adr/ADR-001-GalaxyDBMigrationPostgres.ru.md).
 
@@ -48,11 +48,11 @@ You will see a `CREATE TABLE` statement for `public.records`. To preview adding 
 
 ## Install independently
 
-After publication: `composer require denetorus/galaxy-db-migration-postgres:^0.1.0`.
+Install version 0.1.0 with Composer: `composer require denetorus/galaxy-db-migration-postgres:0.1.0`.
 The adapter requires `GalaxyDBMigration` (`denetorus/galaxy-db-migration:^0.1.0`).
 The release manifest has no version, path repository or test dependency override.
 
-Before publication, create an EXTERNAL local fixture from the package directory:
+To test a local checkout, create a separate Composer project from the package directory:
 
 ```text
 php tests/create-consumer.php /absolute/new-pg-consumer /absolute/GalaxyDBMigrationPostgres /absolute/GalaxyDBMigration
@@ -168,7 +168,7 @@ rights, plus CREATE on the database for galaxy_migration and relevant rights on 
 is revoked from PUBLIC; protect migration metadata from application writes. Restricted/read-only roles must
 fail rather than partially apply. Review grants in your deployment; tests do not prove a universal role matrix.
 
-## Tests and release gates
+## Development checks
 
 From the adapter directory, with an independent installed consumer:
 
@@ -187,5 +187,4 @@ tests use this checkout's normal vendor/autoload.php (after Composer install), n
 CI is Ubuntu PHP 8.4 with PostgreSQL 15/19 fresh service databases, contents:read, pinned actions and no publishing.
 Compatibility was verified with PostgreSQL 10.20, 10.23 and one release from each major version from 11 through 19.
 Each server passed all 33 acceptance checks. For new deployments, choose a version still maintained by the
-[PostgreSQL project](https://www.postgresql.org/support/versioning/). The separate GitHub Actions run on 15 and 19
-is required before tagging the adapter release.
+[PostgreSQL project](https://www.postgresql.org/support/versioning/). GitHub Actions verified the release on PostgreSQL 15 and 19.

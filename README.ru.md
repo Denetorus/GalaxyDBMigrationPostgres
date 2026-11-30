@@ -1,7 +1,7 @@
 # GalaxyDBMigrationPostgres — руководство пользователя
 
 Адаптер PostgreSQL/PDO для GalaxyDBMigration. PHP >= 8.4, ext-pdo_pgsql, common ^0.1.0.
-MIT © 2026 Mylnikov Denis. Целевая версия — 0.1.0; подготовка не создаёт tag и не публикует пакет.
+MIT © 2026 Mylnikov Denis. Версия 0.1.0 доступна на [Packagist](https://packagist.org/packages/denetorus/galaxy-db-migration-postgres).
 [English](README.md). Решения/гарантии: [ADR EN](docs/adr/ADR-001-GalaxyDBMigrationPostgres.md),
 [ADR RU](docs/adr/ADR-001-GalaxyDBMigrationPostgres.ru.md).
 
@@ -48,10 +48,10 @@ foreach (GMigratorPostgres::buildSchemaDiffSql(null, $target) as $statement) {
 
 ## Установка
 
-После публикации: `composer require denetorus/galaxy-db-migration-postgres:^0.1.0`.
+Установка версии 0.1.0 через Composer: `composer require denetorus/galaxy-db-migration-postgres:0.1.0`.
 Адаптер требует `GalaxyDBMigration` (`denetorus/galaxy-db-migration:^0.1.0`).
 
-До публикации создайте независимый ВНЕШНИЙ consumer:
+Для проверки локальной копии создайте отдельный Composer-проект:
 
 ```text
 php tests/create-consumer.php /absolute/new-pg-consumer /absolute/GalaxyDBMigrationPostgres /absolute/GalaxyDBMigration
@@ -166,7 +166,7 @@ sequence rights, CREATE на БД для galaxy_migration и права в publi
 операцию ошибкой без частичного применения. Реальный grant-набор проверяйте отдельно: tests не доказывают
 универсальную совместимость всех role configurations.
 
-## Проверки и порядок выпуска
+## Проверки для разработки
 
 ```text
 php tests/planning.php /absolute/new-pg-consumer/vendor/autoload.php
@@ -183,4 +183,4 @@ CI: Ubuntu/PHP 8.4, PostgreSQL 15/19 fresh services, contents:read, pinned actio
 Совместимость проверена на PostgreSQL 10.20, 10.23 и на каждой основной ветке с 11 по 19.
 На каждой проверенной версии прошли все 33 приёмочные проверки. Для новых установок выбирайте версию,
 которую ещё поддерживает [проект PostgreSQL](https://www.postgresql.org/support/versioning/).
-Перед созданием тега адаптера требуется отдельный прогон GitHub Actions на PostgreSQL 15 и 19.
+GitHub Actions проверил выпуск на PostgreSQL 15 и 19.
