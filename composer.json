@@ -1,0 +1,22 @@
+{
+  "name": "denetorus/galaxy-db-migration-postgres",
+  "description": "PostgreSQL implementation for GalaxyDBMigration.",
+  "type": "library",
+  "license": "MIT",
+  "require": {
+    "php": ">=8.4",
+    "ext-pdo_pgsql": "*",
+    "denetorus/galaxy-db-migration": "^0.1.0"
+  },
+  "autoload": {
+    "psr-4": {
+      "Galaxy\\DBMigrationPostgres\\": "src/"
+    }
+  },
+  "scripts": {
+    "lint": "@php tests/lint.php",
+    "test:acceptance": "@php tests/acceptance.php",
+    "test:planning": "@php tests/planning.php",
+    "test": "@php tests/planning.php"
+  }
+}

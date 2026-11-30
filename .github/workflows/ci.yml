@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  postgres:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        postgres: ['15', '19']
+    services:
+      postgres:
+        image: postgres:${{ matrix.postgres }}
+        env:
+          POSTGRES_USER: fixture
+          POSTGRES_PASSWORD: fixture-only-not-a-secret
+          POSTGRES_DB: galaxy_migration_acceptance_a1b2c3d4
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U fixture -d galaxy_migration_acceptance_a1b2c3d4"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      COMPOSER_AUTH: '{}'
+      GALAXY_ACCEPTANCE_DSN: pgsql:host=127.0.0.1;port=5432;dbname=galaxy_migration_acceptance_a1b2c3d4
+      GALAXY_ACCEPTANCE_USER: fixture
+      GALAXY_ACCEPTANCE_PASSWORD: fixture-only-not-a-secret
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.4'
+          tools: composer:2.11.2
+          extensions: pdo_pgsql
+          coverage: none
+      - name: Validate and lint
+        run: |
+          composer validate --strict --no-check-publish --no-interaction
+          php tests/lint.php
+      # Common ^0.1.0 MUST already be published. Do not add a local common repository here.
+      - name: Create independent consumer
+        run: php tests/create-consumer.php "$RUNNER_TEMP/pg-consumer" "$GITHUB_WORKSPACE"
+      - name: Install published common dependency and local adapter fixture
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/pg-consumer"
+          composer install --no-dev --no-scripts --no-plugins --prefer-dist --no-interaction --no-progress
+          composer dump-autoload --no-dev --optimize --strict-psr --no-scripts --no-plugins
+          composer check-platform-reqs --no-dev
+      - name: Test installed planning and guarded acceptance
+        run: |
+          php tests/planning.php "$RUNNER_TEMP/pg-consumer/vendor/autoload.php"
+          php tests/acceptance.php "$RUNNER_TEMP/pg-consumer/vendor/autoload.php"
