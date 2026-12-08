@@ -48,8 +48,8 @@ You will see a `CREATE TABLE` statement for `public.records`. To preview adding 
 
 ## Install independently
 
-Install version 0.1.0 with Composer: `composer require denetorus/galaxy-db-migration-postgres:0.1.0`.
-The adapter requires `GalaxyDBMigration` (`denetorus/galaxy-db-migration:^0.1.0`).
+Install the 0.2 series after release with `composer require denetorus/galaxy-db-migration-postgres:^0.2.0`.
+The adapter requires `GalaxyDBMigration` (`denetorus/galaxy-db-migration:^0.2.0`).
 The release manifest has no version, path repository or test dependency override.
 
 To test a local checkout, create a separate Composer project from the package directory:
@@ -62,9 +62,9 @@ composer dump-autoload --optimize --strict-psr --no-scripts --no-plugins
 composer check-platform-reqs
 ```
 
-Only the external fixture assigns local version 0.1.0 and mirror repositories. This is not a Packagist test.
+Only the external fixture assigns local version 0.2.0 and mirror repositories. This is not a Packagist test.
 Omit the final common-path argument to require common from Packagist: CI does exactly that, so its first
-run requires an actually published common^0.1.0. Do not bypass that release dependency in the workflow.
+run requires an actually published common^0.2.0. Do not bypass that release dependency in the workflow.
 
 ## Example 1: SQL planning without connecting
 

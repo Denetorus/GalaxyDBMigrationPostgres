@@ -383,6 +383,47 @@ try {
         'Unmanaged relations remain intact');
 
 
+    $membership = ['tables' => ['membership_probe' => [
+        'columns' => [
+            'state' => ['type' => 'string', 'length' => 80, 'nullable' => true],
+            'only_state' => ['type' => 'string'],
+            'score' => ['type' => 'integer', 'bits' => 64],
+            'flag' => ['type' => 'boolean'],
+            'small' => ['type' => 'integer', 'bits' => 16],
+        ],
+        'checks' => [
+            'small_ck' => ['column' => 'small', 'operator' => 'in', 'value' => [-32768]],
+            'state_ck' => ['column' => 'state', 'operator' => 'in', 'value' => ["it's, ready", "x\\y OR z"]],
+            'only_state_ck' => ['column' => 'only_state', 'operator' => 'in', 'value' => ["only', ]"]],
+            'score_ck' => ['column' => 'score', 'operator' => 'in', 'value' => [PHP_INT_MIN, PHP_INT_MAX]],
+            'flag_ck' => ['column' => 'flag', 'operator' => 'in', 'value' => [true, false]],
+        ],
+    ]]];
+    $membershipJson = $json($membership);
+    foreach (GMigratorPostgres::buildSchemaDiffSql(null, $membershipJson) as $sql) {
+        $pdo->exec($sql);
+    }
+    $insertMembership = $pdo->prepare(
+        'INSERT INTO public.membership_probe (state, only_state, score, flag, small) VALUES (?, ?, ?, TRUE, -32768)'
+    );
+    $insertMembership->execute(["it's, ready", "only', ]", (string) PHP_INT_MIN]);
+    $insertMembership->execute([null, "only', ]", (string) PHP_INT_MAX]);
+    try {
+        $insertMembership->execute(['unexpected', "only', ]", (string) PHP_INT_MIN]);
+        throw new LogicException('Expected an invalid membership value.');
+    } catch (PDOException $error) {
+        verifyCondition($error->getCode() === '23514', 'Engine enforces CHECK IN and permits NULL column value');
+    }
+    $pdo->exec("ALTER TABLE public.membership_probe ADD CONSTRAINT or_ck
+        CHECK (state = 'it''s, ready' OR state = E'x\\\\y OR z')");
+    $membership['tables']['membership_probe']['checks']['or_ck'] =
+        $membership['tables']['membership_probe']['checks']['state_ck'];
+    $expectedMembership = $json($membership);
+    $actualMembership = $migratorWithFiles->readDatabaseSchema(['membership_probe']);
+    verifyCondition(SchemaPlanner::buildSchemaDiffOperations($expectedMembership, $actualMembership) === []
+        && SchemaPlanner::buildSchemaDiffOperations($actualMembership, $expectedMembership) === [],
+        'Engine round-trips string, 64-bit integer, boolean and singleton IN, and native equality OR');
+
     echo "PASS $checks checks; PostgreSQL " . $pdo->getAttribute(PDO::ATTR_SERVER_VERSION) . "\n";
     echo "Fixture files: $dir\n";
 

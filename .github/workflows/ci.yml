@@ -46,7 +46,7 @@ jobs:
         run: |
           composer validate --strict --no-check-publish --no-interaction
           php tests/lint.php
-      # Common ^0.1.0 MUST already be published. Do not add a local common repository here.
+      # Common ^0.2.0 MUST already be published. Do not add a local common repository here.
       - name: Create independent consumer
         run: php tests/create-consumer.php "$RUNNER_TEMP/pg-consumer" "$GITHUB_WORKSPACE"
       - name: Install published common dependency and local adapter fixture

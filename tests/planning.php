@@ -149,4 +149,33 @@ $related = ['tables' => ['parents' => ['columns' => ['id' => ['type' => 'integer
 $sql = GMigratorPostgres::buildSchemaDiffSql(null, $json($related));
 $verify(count($sql) === 3 && str_contains($sql[2], 'FOREIGN KEY'));
 $verify(str_contains($sql[2], 'ON DELETE SET NULL'));
+$membership = $base + ['checks' => ['value_ck' => [
+    'column' => 'value', 'operator' => 'in', 'value' => ["O'Reilly", 'a,b'],
+]]];
+$sql = GMigratorPostgres::buildSchemaDiffSql(null, $schema($membership));
+$verify(str_contains($sql[1], "\"value\" IN (E'O''Reilly', E'a,b')"));
+$plan = $build($base, $membership, [['kind' => 'addCheck', 'table' => 'records', 'name' => 'value_ck']]);
+$verify(str_contains($plan['checks'][0]['sql'], 'IS FALSE') && str_contains($plan['checks'][0]['sql'], ' IN ('));
+$membership['checks']['value_ck']['value'] = ['solo'];
+$sql = GMigratorPostgres::buildSchemaDiffSql(null, $schema($membership));
+$verify(str_contains($sql[1], " = ANY (ARRAY[E'solo'])"));
+
+$parse = (new ReflectionMethod(PostgresSchemaReader::class, 'parseCheckConstraintDefinition'))->invoke(...);
+$fixture = "CHECK (((value)::text = ANY ((ARRAY['it''s, OR '::character varying, 'x'::character varying])::text[])))";
+$verify($parse(null, $fixture, 'value', 'value', 'string') ===
+    ['column' => 'value', 'operator' => 'in', 'value' => ["it's, OR ", 'x']]);
+$fixture = "CHECK ((((value)::text = 'OR a,b'::text) OR ((value)::text = 'it''s'::text)))";
+$verify($parse(null, $fixture, 'value', 'value', 'string')['value'] === ['OR a,b', "it's"]);
+$fixture = "CHECK ((value <> 'bad'::text))";
+$verify($parse(null, $fixture, 'value', 'value', 'string')['operator'] === '!=');
+foreach (['CHECK (((id = 1) OR (id > 2)))', 'CHECK ((id = ANY (ARRAY[1, NULL])))', 'CHECK ((id = ANY (ARRAY[])))']
+    as $fixture) {
+    try {
+        $parse(null, $fixture, 'id', 'id', 'integer');
+    } catch (RuntimeException) {
+        $verify(true);
+        continue;
+    }
+    throw new LogicException('Unsupported CHECK was accepted.');
+}
 echo 'PASS PostgreSQL installed SQL planning: ', $checks, ' checks; no database connection.', PHP_EOL;

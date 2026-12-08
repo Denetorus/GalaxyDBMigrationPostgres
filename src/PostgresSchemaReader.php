@@ -264,12 +264,86 @@ final class PostgresSchemaReader
         if ($type === 'string') {
             $left = '(?:' . $left . '|\(' . $left . '\)::text)';
         }
-        if (!in_array($type, ['integer', 'string', 'boolean'], true)
-            || !preg_match('~\A' . $left . ' (<>|>=|<=|=|>|<) (.+)\z~sD', $expression, $parts)) {
+        if (!in_array($type, ['integer', 'string', 'boolean'], true)) {
+            throw new RuntimeException('Unsupported CHECK comparison on ' . $column);
+        }
+        $values = self::parseCheckMembership($expression, $left, $type, $column);
+        if ($values !== null) {
+            return [...$check, 'operator' => 'in', 'value' => $values];
+        }
+        if (!preg_match('~\A' . $left . ' (<>|>=|<=|=|>|<) (.+)\z~sD', $expression, $parts)) {
             throw new RuntimeException('Unsupported CHECK comparison on ' . $column);
         }
         return [...$check, 'operator' => $parts[1] === '<>' ? '!=' : $parts[1],
             'value' => self::parseSqlValue($type, $parts[2], $column)];
+
+    }
+
+
+    private static function parseCheckMembership(
+        string $expression,
+        string $left,
+        string $type,
+        string $column,
+    ): ?array
+    {
+
+        if (preg_match('~\A' . $left . ' = ANY \((.+)\)\z~sD', $expression, $any)) {
+
+            $array = $any[1];
+            if ($type === 'string' && preg_match('~\A\((ARRAY\[.*\])\)::text\[\]\z~sD', $array, $cast)) {
+                $array = $cast[1];
+            }
+            if (!preg_match('~\AARRAY\[(.+)\]\z~sD', $array, $parts)) {
+                throw new RuntimeException('Unsupported CHECK array on ' . $column);
+            }
+            $values = [];
+            foreach (self::splitCheckTerms($parts[1], ',') as $literal) {
+                $values[] = self::parseCheckMembershipLiteral($type, trim($literal), $column);
+            }
+            return $values;
+
+        }
+
+        if (!str_contains($expression, ' OR ')) {
+            return null;
+        }
+        $terms = self::splitCheckTerms($expression, ' OR ');
+        if (count($terms) === 1) {
+            return null;
+        }
+        $values = [];
+        foreach ($terms as $term) {
+            if (!preg_match('~\A\(' . $left . ' = (.+)\)\z~sD', $term, $comparison)) {
+                throw new RuntimeException('Unsupported CHECK disjunction on ' . $column);
+            }
+            $values[] = self::parseCheckMembershipLiteral($type, $comparison[1], $column);
+        }
+        return $values;
+
+    }
+
+
+    private static function splitCheckTerms(string $expression, string $separator): array
+    {
+        // pg_get_constraintdef with standard_conforming_strings=on doubles quotes in string literals.
+        $terms = preg_split("~'(?:[^']++|'')*'(*SKIP)(*F)|" . preg_quote($separator, '~') . '~s', $expression);
+        if ($terms === false) {
+            throw new RuntimeException('Could not tokenize CHECK literals.');
+        }
+        return $terms;
+    }
+
+
+    private static function parseCheckMembershipLiteral(string $type, string $literal, string $column): bool|int|string
+    {
+
+        // PostgreSQL may add a widening cast to an array element after resolving a common integer type.
+        if ($type === 'integer'
+            && preg_match("/\A\((-?[0-9]+|'-?[0-9]+'::(?:smallint|integer))\)::bigint\z/D", $literal, $cast)) {
+            $literal = $cast[1];
+        }
+        return self::parseSqlValue($type, $literal, $column);
 
     }
 

@@ -1,6 +1,6 @@
 # GalaxyDBMigrationPostgres — руководство пользователя
 
-Адаптер PostgreSQL/PDO для GalaxyDBMigration. PHP >= 8.4, ext-pdo_pgsql, common ^0.1.0.
+Адаптер PostgreSQL/PDO для GalaxyDBMigration. PHP >= 8.4, ext-pdo_pgsql, common ^0.2.0.
 MIT © 2026 Mylnikov Denis. Версия 0.1.0 доступна на [Packagist](https://packagist.org/packages/denetorus/galaxy-db-migration-postgres).
 [English](README.md). Решения/гарантии: [ADR EN](docs/adr/ADR-001-GalaxyDBMigrationPostgres.md),
 [ADR RU](docs/adr/ADR-001-GalaxyDBMigrationPostgres.ru.md).
@@ -48,8 +48,8 @@ foreach (GMigratorPostgres::buildSchemaDiffSql(null, $target) as $statement) {
 
 ## Установка
 
-Установка версии 0.1.0 через Composer: `composer require denetorus/galaxy-db-migration-postgres:0.1.0`.
-Адаптер требует `GalaxyDBMigration` (`denetorus/galaxy-db-migration:^0.1.0`).
+После выпуска версии 0.2 установите её через `composer require denetorus/galaxy-db-migration-postgres:^0.2.0`.
+Адаптер требует `GalaxyDBMigration` (`denetorus/galaxy-db-migration:^0.2.0`).
 
 Для проверки локальной копии создайте отдельный Composer-проект:
 
@@ -61,9 +61,9 @@ composer dump-autoload --optimize --strict-psr --no-scripts --no-plugins
 composer check-platform-reqs
 ```
 
-Только external fixture назначает local version 0.1.0 и repositories с symlink=false. Это не проверка
+Только external fixture назначает local version 0.2.0 и repositories с symlink=false. Это не проверка
 Packagist. Если common уже опубликован, опустите последний аргумент: именно так работает CI,
-которому нужен настоящий common^0.1.0 из Packagist. Не обходите эту release dependency в workflow.
+которому нужен настоящий common^0.2.0 из Packagist. Не обходите эту release dependency в workflow.
 
 ## Пример 1: безопасное SQL-планирование без соединения
 

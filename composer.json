@@ -6,7 +6,7 @@
   "require": {
     "php": ">=8.4",
     "ext-pdo_pgsql": "*",
-    "denetorus/galaxy-db-migration": "^0.1.0"
+    "denetorus/galaxy-db-migration": "^0.2.0"
   },
   "autoload": {
     "psr-4": {
